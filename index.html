@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Password Generator</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;600&family=Space+Mono:wght@400;700&display=swap">
+<style>
+:root{--bg:#fbf3ea;--card:#fff;--ink:#3a1f0a;--mute:#85684f;--line:#ecd6c0;--acc:#b8500a;color-scheme:light;box-sizing:border-box;padding:env(safe-area-inset-top,0px) 0 env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#231710;--card:#33231a;--ink:#fdf0e6;--mute:#cfb09a;--line:#4f382a;--acc:#ff9a4d;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#231710;--card:#33231a;--ink:#fdf0e6;--mute:#cfb09a;--line:#4f382a;--acc:#ff9a4d;color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 'Space Grotesk',system-ui,sans-serif}
+main{max-width:520px;margin:auto;padding:28px 16px}
+h1{margin:0 0 16px}
+#pw{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:16px;font:1.3rem 'Space Mono',ui-monospace,monospace;overflow-wrap:anywhere;min-height:64px}
+#bar{height:8px;border-radius:4px;background:var(--line);margin:10px 0 4px;overflow:hidden}
+#fill{height:100%;width:0;background:var(--acc);transition:width .2s}
+#strength{color:var(--mute);margin:0 0 20px}
+label{display:flex;align-items:center;gap:8px;margin:8px 0}
+input[type=range]{width:100%;accent-color:var(--acc)}
+.row{display:flex;gap:8px;margin-top:20px}
+button{flex:1;font:inherit;border:1px solid var(--acc);background:var(--acc);color:var(--bg);border-radius:8px;padding:10px;cursor:pointer}
+button.alt{background:none;color:var(--acc)}
+</style>
+</head>
+<body>
+<main>
+<h1>Password Generator</h1>
+<div id="pw" aria-live="polite"></div>
+<div id="bar"><div id="fill"></div></div>
+<p id="strength"></p>
+<label for="len">Length: <b id="n">16</b></label>
+<input type="range" id="len" min="8" max="64" value="16">
+<label><input type="checkbox" id="lo" checked> Lowercase</label>
+<label><input type="checkbox" id="up" checked> Uppercase</label>
+<label><input type="checkbox" id="di" checked> Numbers</label>
+<label><input type="checkbox" id="sy" checked> Symbols</label>
+<div class="row"><button id="gen">New password</button><button id="copy" class="alt">Copy</button></div>
+<script>
+const $=id=>document.getElementById(id);
+const sets={lo:'abcdefghijklmnopqrstuvwxyz',up:'ABCDEFGHIJKLMNOPQRSTUVWXYZ',di:'0123456789',sy:'!@#$%^&*()-_=+[]{};:,.?'};
+function rand(n){const a=new Uint32Array(1),lim=4294967296-(4294967296%n);do{crypto.getRandomValues(a)}while(a[0]>=lim);return a[0]%n}
+function gen(){
+  const on=Object.keys(sets).filter(k=>$(k).checked);
+  if(!on.length){$('lo').checked=true;return gen()}
+  const len=+$('len').value,pool=on.map(k=>sets[k]).join('');
+  let out=on.map(k=>sets[k][rand(sets[k].length)]);
+  while(out.length<len)out.push(pool[rand(pool.length)]);
+  out=out.slice(0,len);
+  for(let i=out.length-1;i>0;i--){const j=rand(i+1);[out[i],out[j]]=[out[j],out[i]]}
+  $('pw').textContent=out.join('');
+  const bits=Math.round(len*Math.log2(pool.length));
+  $('fill').style.width=Math.min(100,bits/1.28)+'%';
+  $('strength').textContent=(bits<50?'Weak':bits<80?'Okay':bits<110?'Strong':'Very strong')+' · about '+bits+' bits';
+}
+$('len').oninput=()=>{$('n').textContent=$('len').value;gen()};
+['lo','up','di','sy'].forEach(k=>$(k).onchange=gen);
+$('gen').onclick=gen;
+$('copy').onclick=async()=>{try{await navigator.clipboard.writeText($('pw').textContent);$('copy').textContent='Copied';setTimeout(()=>$('copy').textContent='Copy',1200)}catch{}};
+gen();
+</script>
+</main>
+</body>
+</html>
